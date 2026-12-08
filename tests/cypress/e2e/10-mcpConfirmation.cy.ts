@@ -1,5 +1,5 @@
 import {DocumentNode} from 'graphql';
-import {CONFIRMATION_TOKEN, McpResponse, TOOL, callTool, createApiToken, deleteApiToken, setWhitelist, toolPayload} from '../support/mcp';
+import {CONFIRMATION_TOKEN, McpResponse, TOOL, callTool, createApiToken, deleteApiToken, listTools, setWhitelist, toolPayload} from '../support/mcp';
 
 // Version 1.x of mcp-server asks the user to confirm each call of a destructive tool (destructiveTools=confirm,
 // the default), and community.graphql.execute is destructive. Its first call runs nothing, and the token it
@@ -49,6 +49,18 @@ describe('MCP Community tools — confirmation of community.graphql.execute', ()
         removeProbe();
         setWhitelist([]);
         deleteApiToken(TOKEN_NAME);
+    });
+
+    it('lists an optional confirmationToken argument on community.graphql.execute only', () => {
+        listTools(apiToken).then(response => {
+            const byName = (name: string) => response.body.result.tools.find(t => t.name === name);
+            const executeSchema = byName(TOOL.execute).inputSchema;
+            expect(executeSchema.properties[CONFIRMATION_TOKEN].type).to.eq('string');
+            expect(executeSchema.required ?? []).not.to.include(CONFIRMATION_TOKEN);
+            [TOOL.introspect, TOOL.listSkills, TOOL.getSkill].forEach(name => {
+                expect(byName(name).inputSchema.properties ?? {}, name).not.to.have.property(CONFIRMATION_TOKEN);
+            });
+        });
     });
 
     it('runs nothing on the first call and answers confirmation_required with a token', () => {

@@ -20,7 +20,11 @@ export interface McpBody {
     result?: {
         isError?: boolean;
         content?: {type: string; text: string}[];
-        tools?: {name: string; annotations?: {readOnlyHint?: boolean; destructiveHint?: boolean}}[];
+        tools?: {
+            name: string;
+            annotations?: {readOnlyHint?: boolean; destructiveHint?: boolean};
+            inputSchema?: {properties?: Record<string, {type?: string}>; required?: string[]};
+        }[];
     };
     error?: {code: number; message: string};
 }

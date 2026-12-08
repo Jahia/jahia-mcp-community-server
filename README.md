@@ -155,8 +155,9 @@ tools: `forbidden`, `validation`, `not_found`, `unavailable` and `internal`.
   first call runs nothing and returns `confirmation_required` with a token in `details.token`; the client
   shows the call to the user and, once the user agrees, sends the same arguments again with
   `confirmationToken` set to that token. The token is valid for the same user and the same arguments until
-  `details.expiresAt`, and a node refuses its second use (in a cluster, another node accepts it once more
-  until it expires). With `enabled` the tool runs at once, and with `disabled` it is
+  `details.expiresAt`, and a node refuses its second use. The used tokens are kept in memory: in a cluster,
+  another node accepts the token once more, and a restart of `mcp-server` forgets them, until the token
+  expires. With `enabled` the tool runs at once, and with `disabled` it is
   refused with `forbidden`. The setting is in `org.jahia.modules.mcpserver.cfg` and applies to every
   destructive tool of the server.
 

@@ -86,6 +86,8 @@ describe('MCP Community tools — catalog and administrator gate', () => {
     it('lets mcp-server refuse with 403 a user who holds the mcp permission nowhere', () => {
         callToolAs(NO_ROLE, EDITOR_PASSWORD, TOOL.listSkills, {}).then(response => {
             expect(response.status).to.eq(403);
+            expect(response.body.error.code).to.eq(-32003);
+            expect(response.body.error.message).to.contain('permission mcp');
             expect(response.body).not.to.have.property('result');
         });
     });
