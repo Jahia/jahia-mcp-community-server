@@ -76,9 +76,33 @@ export const listTools = (apiToken: string): Cypress.Chainable<McpResponse> =>
 /** The single text content block of a tools/call result. */
 export const toolText = (response: McpResponse): string => response.body.result.content[0].text;
 
-/** The JSON payload of a tools/call result (success payload, or {error:{code,message,hint}}). */
+/** The JSON payload of a tools/call result (success payload, or {error:{code,message,hint,details}}). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tool payloads are free-form JSON
 export const toolPayload = (response: McpResponse): any => JSON.parse(toolText(response));
+
+/** The argument that carries the confirmation token of a call of a destructive tool. */
+export const CONFIRMATION_TOKEN = 'confirmationToken';
+
+/** One way to send a tools/call (token, Basic or session cookie), applied to the arguments. */
+export type ToolCall = (args: Record<string, unknown>) => Cypress.Chainable<McpResponse>;
+
+/**
+ * Version 1.x of mcp-server asks the user to confirm each call of a destructive tool (its setting
+ * destructiveTools=confirm, the default), and community.graphql.execute is destructive. The first call
+ * runs nothing and answers confirmation_required with a token. This checks that answer, then sends the
+ * same arguments again with the token, as a client does once the user agrees. It returns the answer of
+ * the second call, which is the answer of the tool.
+ */
+export const confirmed = (send: ToolCall, args: Record<string, unknown>): Cypress.Chainable<McpResponse> =>
+    send(args).then(first => {
+        const error = toolPayload(first).error;
+        expect(error?.code, 'a destructive tool asks for a confirmation first').to.eq('confirmation_required');
+        return send({...args, [CONFIRMATION_TOKEN]: error.details.token});
+    });
+
+/** Call community.graphql.execute as the API-token holder, confirmed (see {@link confirmed}). */
+export const executeTool = (apiToken: string, args: Record<string, unknown>): Cypress.Chainable<McpResponse> =>
+    confirmed(a => callTool(apiToken, TOOL.execute, a), args);
 
 // ---------------------------------------------------------------------------------------------
 // Shared fixtures. Every spec provisions its own token, whitelist and skills and restores them, so

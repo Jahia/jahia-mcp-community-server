@@ -3,6 +3,32 @@
 All notable changes to this project are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+This version runs on `mcp-server` 1.x. For `mcp-server` 0.5, use 2.0.0.
+
+### Breaking changes
+
+- **Dependencies.** Requires `mcp-server` 1.x (`[1.0,2)`), built against `1.0.0-SNAPSHOT`. `mcp-server` 0.5
+  leaves this bundle unresolved. This version cannot be released before `mcp-server` 1.0.0 is.
+
+### Changed by mcp-server 1.x
+
+- **Access to the endpoint.** `mcp-server` admits only a user who holds its `mcp` permission on the root node
+  or on a site, and answers 403 to others before any tool runs. The administrator gate of the community
+  tools does not change.
+- **Confirmation of `community.graphql.execute`.** The tool is destructive, so `mcp-server` asks a
+  confirmation of each call, queries included (`destructiveTools=confirm`, the default): the first call
+  returns `confirmation_required` with a token, and the same call sent again with `confirmationToken` runs.
+  `destructiveTools=enabled` runs it at once, and `disabled` refuses it.
+
+### Tests
+
+- The Cypress suite provisions `mcp-server` `1.0.0-SNAPSHOT` and confirms each call of
+  `community.graphql.execute`. The non-administrator of the gate tests is a `systemsite` editor, whom
+  `mcp-server` admits. A new spec checks that the tool runs nothing before its confirmation, that a token
+  runs its document once, and that the token of another document is refused.
+
 ## [2.0.0] - 2026-11-22
 
 2.0.0 moves the module from its own MCP endpoint to a set of tools inside Jahia's `mcp-server`. It is

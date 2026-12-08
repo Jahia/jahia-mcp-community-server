@@ -1,4 +1,4 @@
-import {TOOL, callTool, createApiToken, deleteApiToken, setWhitelist, toolPayload} from '../support/mcp';
+import {createApiToken, deleteApiToken, executeTool, setWhitelist, toolPayload} from '../support/mcp';
 
 describe('MCP Community tools — forwarded caller identity', () => {
     const TOKEN_NAME = 'mcp-cypress-bodycap-token';
@@ -25,7 +25,7 @@ describe('MCP Community tools — forwarded caller identity', () => {
     // This is therefore a characterization of the positive (forwarded-identity) path only.
     it('community.graphql.execute runs as the forwarded caller (currentUser resolves to the token user)', () => {
         setWhitelist([]);
-        callTool(apiToken, TOOL.execute, {query: '{ currentUser { name } }'}).then(response => {
+        executeTool(apiToken, {query: '{ currentUser { name } }'}).then(response => {
             expect(response.body.result.isError).to.eq(false);
             const payload = toolPayload(response);
             // The token was created by the logged-in root user: GraphQL must resolve exactly that

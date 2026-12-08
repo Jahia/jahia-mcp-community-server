@@ -1,7 +1,7 @@
 import {DocumentNode} from 'graphql';
 import {
-    TOOL, callTool, callToolWithSessionCookie, createApiToken, deleteApiToken, getApiTokenNames, removeSkill, saveSkill,
-    setWhitelist, toolPayload
+    TOOL, callToolWithSessionCookie, confirmed, createApiToken, deleteApiToken, executeTool, getApiTokenNames, removeSkill,
+    saveSkill, setWhitelist, toolPayload
 } from '../support/mcp';
 
 // Guards that hold whatever the whitelist says: the community tools need an explicit Authorization
@@ -76,12 +76,12 @@ describe('MCP Server — Authentication, privilege and response-size guards', ()
     // administrator cannot drive them.
 
     it('refuses a community tool called with the session cookie only', () => {
-        callToolWithSessionCookie(TOOL.execute, {query: '{ currentUser { name } }'}).then(expectRefused('forbidden'));
+        confirmed(args => callToolWithSessionCookie(TOOL.execute, args), {query: '{ currentUser { name } }'}).then(expectRefused('forbidden'));
         callToolWithSessionCookie(TOOL.listSkills, {}).then(expectRefused('forbidden'));
     });
 
     it('accepts the same call with an API token', () => {
-        callTool(apiToken, TOOL.execute, {query: '{ currentUser { name } }'}).then(response => {
+        executeTool(apiToken, {query: '{ currentUser { name } }'}).then(response => {
             expect(response.body.result.isError).to.eq(false);
             expect(toolPayload(response).data.currentUser.name).to.eq('root');
         });
@@ -89,10 +89,10 @@ describe('MCP Server — Authentication, privilege and response-size guards', ()
 
     it('does not run a whitelisted mutation sent with the session cookie only', () => {
         setWhitelist(['mutation:jcr.addNode']);
-        callToolWithSessionCookie(TOOL.execute, {query: ADD_PROBE}).then(expectRefused('forbidden'));
+        confirmed(args => callToolWithSessionCookie(TOOL.execute, args), {query: ADD_PROBE}).then(expectRefused('forbidden'));
         probeNodes().should('deep.equal', []);
         // Control: the same mutation with a token runs, and the read-back sees its node.
-        callTool(apiToken, TOOL.execute, {query: ADD_PROBE}).its('body.result.isError').should('eq', false);
+        executeTool(apiToken, {query: ADD_PROBE}).its('body.result.isError').should('eq', false);
         probeNodes().should('deep.equal', [PROBE]);
     });
 
@@ -103,10 +103,10 @@ describe('MCP Server — Authentication, privilege and response-size guards', ()
     it('never grants a role through community.graphql.execute, even with mutation:jcr whitelisted', () => {
         setWhitelist(['mutation:jcr']);
         // The probe node is created through the tool: mutation:jcr is really in force.
-        callTool(apiToken, TOOL.execute, {query: ADD_PROBE}).its('body.result.isError').should('eq', false);
+        executeTool(apiToken, {query: ADD_PROBE}).its('body.result.isError').should('eq', false);
         probeNodes().should('deep.equal', [PROBE]);
 
-        callTool(apiToken, TOOL.execute, {
+        executeTool(apiToken, {
             query: `mutation { jcr { mutateNode(pathOrId: "${PROBE_PATH}") { grantRoles(principalType: USER, ` +
                 `principalName: "${PRINCIPAL}", roleNames: ["${ROLE}"]) } } }`
         }).then(expectRefused('forbidden', NEVER_RUN));
@@ -120,7 +120,7 @@ describe('MCP Server — Authentication, privilege and response-size guards', ()
 
     it('never revokes a role through community.graphql.execute, even with mutation:jcr whitelisted', () => {
         setWhitelist(['mutation:jcr']);
-        callTool(apiToken, TOOL.execute, {
+        executeTool(apiToken, {
             query: 'mutation { jcr { mutateNode(pathOrId: "/sites/systemsite") { revokeRoles(principalType: USER, ' +
                 `principalName: "${PRINCIPAL}", roleNames: ["${ROLE}"]) } } }`
         }).then(expectRefused('forbidden', NEVER_RUN));
@@ -128,7 +128,7 @@ describe('MCP Server — Authentication, privilege and response-size guards', ()
 
     it('never creates a personal API token through community.graphql.execute, even with mutation:admin whitelisted', () => {
         setWhitelist(['mutation:admin']);
-        callTool(apiToken, TOOL.execute, {
+        executeTool(apiToken, {
             query: `mutation { admin { personalApiTokens { createToken(name: "${ESCALATION_TOKEN}") } } }`
         }).then(expectRefused('forbidden', NEVER_RUN));
         getApiTokenNames().should('not.include', ESCALATION_TOKEN);
@@ -141,12 +141,12 @@ describe('MCP Server — Authentication, privilege and response-size guards', ()
     it('reports a response over 5 MB as a validation error, and runs the narrowed query', () => {
         saveSkill(BIG_SKILL, 'x'.repeat(MAX_CONTENT_CHARS)).its('data.communityMcp.saveSkill').should('eq', true);
         const aliases = Array.from({length: 40}, (_, i) => `a${i}: communityMcp { skills { content } }`).join(' ');
-        callTool(apiToken, TOOL.execute, {query: `{ ${aliases} }`}).then(response => {
+        executeTool(apiToken, {query: `{ ${aliases} }`}).then(response => {
             expectRefused('validation')(response);
             const error = toolPayload(response).error;
             expect(error.hint, 'hint').to.be.a('string').and.not.be.empty;
         });
-        callTool(apiToken, TOOL.execute, {query: '{ a0: communityMcp { skills { name } } }'})
+        executeTool(apiToken, {query: '{ a0: communityMcp { skills { name } } }'})
             .its('body.result.isError').should('eq', false);
     });
 });
