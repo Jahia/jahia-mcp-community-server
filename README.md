@@ -54,13 +54,14 @@ administrator who called the tool, so JCR ACLs apply normally.
 |---|---|---|
 | Jahia | 8.2+ | Built against the Jahia 8.2.2.1 parent POM |
 | `graphql-dxm-provider` | **3.9.0 or later**, below 4.0 (`[3.9,4)`) | Built against 3.9.1; the build version sets the bundle's `Import-Package` range, and `jahia-depends` declares the same range. The tools bind its servlet component by name (`graphql.kickstart.servlet.OsgiGraphQLHttpServlet`). If it is missing (the provider is stopped, or a later version renames it), `community.graphql.execute` and `community.graphql.introspect` stay listed but refuse every call with an `unavailable` error, and the module logs a WARN naming the component |
-| `mcp-server` | **0.5.x** (`[0.5,0.6)`) | Provides the tool SPI. The SPI is pre-1.0, so the import range is kept tight |
+| `mcp-server` | **1.x** (`[1.0,2)`) | Provides the tool SPI, the `mcp` permission and the confirmation of destructive calls. Built against `1.0.0-SNAPSHOT` |
 | Declarative Services | 1.4 (Felix SCR 2.1 or later) | Required for the configuration-driven components |
 | `personal-api-tokens` | optional | Only needed for API-token authentication |
 | Java | 17 | |
 
-`mcp-server` must be deployed first. The 2.0.0 build targets the released `mcp-server` 0.5.0, available
-from the Jahia Store.
+`mcp-server` must be deployed first. This version is built against `mcp-server` `1.0.0-SNAPSHOT`, which the
+public Jahia Maven repository serves; it cannot be released before `mcp-server` 1.0.0 is. For `mcp-server`
+0.5, use the 2.0.0 release of this module.
 
 ## Installation
 
@@ -84,10 +85,12 @@ administrator cannot make the browser drive them (cross-site request forgery).
 Authorization: APIToken <your-token>
 ```
 
-`mcp-server` admits authenticated, non-guest users. The **community tools add their own gate**: the
-caller must hold the `admin` permission on the repository root (a server administrator). Other users
-still see the community tools in `tools/list`, but every call returns a `forbidden` error. The
-built-in `mcp-server` tools are unaffected.
+`mcp-server` admits an authenticated user who holds its `mcp` permission on the root node or on a site.
+On install it grants `mcp` to the roles `editor`, `reviewer`, `translator`, `site-administrator` and
+`server-administrator`; other users get a 403 before any tool runs. The **community tools add their own
+gate**: the caller must hold the `admin` permission on the repository root (a server administrator).
+Other users still see the community tools in `tools/list`, but every call returns a `forbidden` error.
+The built-in `mcp-server` tools are unaffected.
 
 The gate uses the caller that `mcp-server` binds to the request thread: the same user and realm. The
 `Authorization` header is never forwarded to the GraphQL servlet, so a GraphQL call runs as exactly
@@ -147,8 +150,16 @@ tools: `forbidden`, `validation`, `not_found`, `unavailable` and `internal`.
   401 and 403 become `forbidden`, anything else becomes `internal`.
 - A response larger than **5 MB** is refused with `validation` and a hint to narrow the query: select
   fewer fields, paginate or query a narrower path. Retrying the same document cannot succeed.
-- The tool is announced as **destructive** because it can run any allowed mutation, so well-behaved
-  clients ask for confirmation before calling it.
+- The tool is **destructive** because it can run any allowed mutation, so `mcp-server` asks a confirmation
+  of each call, queries included, as its `destructiveTools` setting states. With `confirm`, the default, the
+  first call runs nothing and returns `confirmation_required` with a token in `details.token`; the client
+  shows the call to the user and, once the user agrees, sends the same arguments again with
+  `confirmationToken` set to that token. The token is valid for the same user and the same arguments until
+  `details.expiresAt`, and a node refuses its second use. The used tokens are kept in memory: in a cluster,
+  another node accepts the token once more, and a restart of `mcp-server` forgets them, until the token
+  expires. With `enabled` the tool runs at once, and with `disabled` it is
+  refused with `forbidden`. The setting is in `org.jahia.modules.mcpserver.cfg` and applies to every
+  destructive tool of the server.
 
 ### `community.graphql.introspect`
 
@@ -523,13 +534,18 @@ through `communityMcp { saveSettings }`.
 - **Introspection** is bounded to 25 types per call and 100,000 characters of output.
 - **Client IP** in audit lines is the TCP peer (`getRemoteAddr()`). `X-Forwarded-For` is ignored.
   Configure Tomcat's `RemoteIpValve` behind a trusted proxy.
-- **Request size and transport** limits are those of `mcp-server`, which reads the request body without a
-  size cap in 0.5.
+- **Request size and transport** limits are those of `mcp-server`: this module adds none.
 - **Dependencies on `mcp-server`.** Two behaviours this module relies on are not guaranteed by the
   `mcp-server` tool SPI: the caller bound on the worker thread (the administrator gate and the GraphQL
   call use it), and the SPI package version, which follows the `mcp-server` bundle version. The import
-  range is therefore `[0.5,0.6)`: `mcp-server` 0.6 leaves this bundle unresolved (the tools, the settings API,
-  the UI and the skills all stop) until a release of this module supports it.
+  range is `[1.0,2)`: `mcp-server` 2.0 leaves this bundle unresolved (the tools, the settings API, the UI
+  and the skills all stop) until a release of this module supports it. Check the caller binding at each
+  `mcp-server` upgrade (`07-mcpCallerIdentity`).
+- **Confirmation.** With `destructiveTools=confirm` (the `mcp-server` default), a client cannot run
+  `community.graphql.execute` without sending back the token of a first call. A cross-site request carries
+  the session cookie but cannot read that token, and the tool also refuses a call that has no
+  `Authorization` header. With `destructiveTools=enabled`, the whitelist and the administrator gate remain
+  the only guards.
 - **Audit.** Every call records an audit event `tool.execute.ok` or `tool.execute.error` with `tool`, `user`
   and, on error, `code`. `community.graphql.execute` adds `queryHash` (SHA-256 of the document). The
   document text and variables are never logged.
@@ -563,7 +579,10 @@ through `communityMcp { saveSettings }`.
 | `The MCP configuration service is not available: check that the org.jahia.community.mcp configuration exists` | The `org.jahia.community.mcp` configuration is missing. The gated tool and the settings API are disabled, and the UI cannot save | Restore `org.jahia.community.mcp.cfg` in `karaf/etc` (or re-deploy the bundle). The UI works again once the configuration exists |
 | `community.graphql.execute` missing from `tools/list` | The whitelist configuration is missing | Restore the configuration |
 | ERROR: `Unreadable MCP configuration update; keeping the previous whitelist` | The updated `org.jahia.community.mcp` configuration could not be read | Correct the `.cfg`; until then the previous whitelist stays in force |
-| `Community MCP caller identity is not bound … denying` (WARN) | The caller is not bound on the thread, or the bound user differs from the request user. Usually a version mismatch with `mcp-server` | Use `mcp-server` 0.5.x |
+| `Community MCP caller identity is not bound … denying` (WARN) | The caller is not bound on the thread, or the bound user differs from the request user. Usually a version mismatch with `mcp-server` | Use `mcp-server` 1.x |
+| `confirmation_required` from `community.graphql.execute` | `mcp-server` asks a confirmation of each call of a destructive tool (`destructiveTools=confirm`, the default) | Send the same arguments again with `confirmationToken` set to `details.token`, once the user agrees |
+| `confirmation_invalid` | The token was altered, expired, already used, or sent by another user, for another tool or with other arguments (`details.reason`) | Call again without `confirmationToken` to get a new token |
+| HTTP 403 with a JSON-RPC error that names the permission `mcp` | The user holds `mcp` neither on the root node nor on a site | Give the user a role that grants `mcp` (for the community tools, a server administrator) |
 | `Invalid skill name: …` (GraphQL error of `saveSkill` or `deleteSkill`) | The key breaks the name rules | Use `[A-Za-z0-9_-]` segments separated by single `/` |
 | `The skill content is too long: …` | `content` exceeds 200,000 characters | Split the skill |
 | `The skill could not be saved: …` | A segment is an existing skill, the key holds a folder or another non-skill node, or the repository failed | Choose another key; check the server log |
@@ -633,7 +652,7 @@ Coverage is enforced. `mvn verify` (and so `install`) fails when JaCoCo line cov
 below 90%. `yarn test` fails below the Jest thresholds set in `jest.config.js` (95% of statements, lines
 and functions, 90% of branches).
 
-Docker-based Cypress integration tests live in `tests/`. They provision the released `mcp-server` 0.5.0. The
+Docker-based Cypress integration tests live in `tests/`. They provision `mcp-server` `1.0.0-SNAPSHOT`. The
 suite needs a Jahia instance of its own: the whitelist is one server-wide configuration, and the token,
 skill and probe names are fixed, so two runs against the same instance interfere. Every spec starts from
 the read-only default.
@@ -651,9 +670,10 @@ yarn install
 | `01-mcpSettings.cy.ts` | Settings GraphQL API: read, write, round-trip, the `clustered` flag, prefixed entries, rejection of malformed and never-allowed entries (`mutation:communityMcp`, `mutation:admin.jahia.configuration`) |
 | `02-mcpEndpoint.cy.ts` | `community.graphql.execute`: whitelist enforcement, path coverage, queries vs mutations, `admin` queries refused by the read-only default and allowed by `query:admin`, introspection pass-through, 401 when unauthenticated |
 | `03-mcpSkills.cy.ts` | Skills GraphQL API, `community.skill.list` → `community.skill.get` round-trip, default skill seeding |
-| `04-mcpToolCatalogAndGate.cy.ts` | Tools listed in the `mcp-server` catalog with safety annotations; non-administrators refused (HTTP Basic, user created with `createUser`) |
+| `04-mcpToolCatalogAndGate.cy.ts` | Tools listed in the `mcp-server` catalog with safety annotations; non-administrators refused (HTTP Basic, a `systemsite` editor, whom `mcp-server` admits); a user with no role refused by `mcp-server` with a 403 |
 | `05-mcpToolGating.cy.ts` | Gating per tool: a narrow whitelist does not affect introspection or skills; bounded introspection (default, `typeNames`, cap) |
 | `06-mcpWhitelistEnforcement.cy.ts` | Fail-closed guards: named fragment spreads (refused under the read-only default too, and the hidden mutation does not run), `mutation:admin.jahia.configuration` refused even with `mutation:admin` whitelisted, multi-operation documents, unparseable documents (with the line and column) |
 | `07-mcpCallerIdentity.cy.ts` | GraphQL runs as the calling user (`currentUser` returns the caller) |
 | `08-mcpAdminUi.cy.ts` | Administration UI smoke test only: loads at the admin route, shows the Queries and Mutations groups, persists a checked entry when saved, Allow all queries leaves `admin` unchecked, shows `mutation:admin.jahia.configuration` locked and saves nothing when it is clicked. Keyboard, confirmations, problem entries and error display are covered by Jest only |
 | `09-mcpHardening.cy.ts` | A cookie-only call is refused and its mutation does not run, while the same call with a token works; role grants, revocations and API token creation can never be run (nothing is granted, no token is created); a response over 5 MB is a `validation` error |
+| `10-mcpConfirmation.cy.ts` | `community.graphql.execute` runs nothing before its confirmation; the token runs the document once, and the token of another document is refused (nothing is created) |

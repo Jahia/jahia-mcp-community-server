@@ -1,16 +1,20 @@
-import {createUser, deleteUser} from '@jahia/cypress';
+import {createUser, deleteUser, grantRoles, revokeRoles} from '@jahia/cypress';
 import {
-    MCP_URL, TOOL, callTool, callToolAs, createApiToken, deleteApiToken, deleteSkill, expectWhitelistUnchanged, getSkills, graphqlAs,
-    listTools, removeSkill, saveSkill, setWhitelist, toolPayload
+    MCP_URL, TOOL, ToolCall, callToolAs, confirmed, createApiToken, deleteApiToken, deleteSkill, executeTool, expectWhitelistUnchanged,
+    getSkills, graphqlAs, listTools, removeSkill, saveSkill, setWhitelist, toolPayload
 } from '../support/mcp';
 
-// The community module contributes its tools to mcp-server's /modules/mcp endpoint. mcp-server
-// admits any authenticated non-guest user, so the community tools enforce their own gate:
-// the caller must hold the 'admin' permission on the repository root.
+// The community module contributes its tools to mcp-server's /modules/mcp endpoint. mcp-server 1.x
+// admits a user who holds its mcp permission on the root node or on a site (the roles editor,
+// reviewer, translator, site-administrator and server-administrator grant it). The community tools
+// then enforce their own gate: the caller must hold the 'admin' permission on the repository root.
+// EDITOR is an editor of systemsite, so mcp-server admits them and the community tools refuse them.
 describe('MCP Community tools — catalog and administrator gate', () => {
     const TOKEN_NAME = 'mcp-cypress-catalog-token';
     const EDITOR = 'mcp-community-editor';
+    const NO_ROLE = 'mcp-community-no-role';
     const EDITOR_PASSWORD = 'Password123!';
+    const EDITOR_SITE = '/sites/systemsite';
     const PROBE_SKILL = 'cypress-nonadmin-probe';
     let apiToken: string;
 
@@ -20,6 +24,10 @@ describe('MCP Community tools — catalog and administrator gate', () => {
             apiToken = token;
         });
         createUser(EDITOR, EDITOR_PASSWORD);
+        createUser(NO_ROLE, EDITOR_PASSWORD);
+        // The helper answers without checking the mutation: check it, or a failed grant leaves a user
+        // that mcp-server refuses before any community tool runs.
+        grantRoles(EDITOR_SITE, ['editor'], EDITOR, 'USER').its('data.jcr.mutateNode.grantRoles').should('eq', true);
         setWhitelist(['query:currentUser']);
         removeSkill(PROBE_SKILL);
     });
@@ -27,7 +35,9 @@ describe('MCP Community tools — catalog and administrator gate', () => {
     after(() => {
         removeSkill(PROBE_SKILL);
         setWhitelist([]);
+        revokeRoles(EDITOR_SITE, ['editor'], EDITOR, 'USER');
         deleteUser(EDITOR);
+        deleteUser(NO_ROLE);
         deleteApiToken(TOKEN_NAME);
     });
 
@@ -50,22 +60,35 @@ describe('MCP Community tools — catalog and administrator gate', () => {
     });
 
     it('lets an administrator call a community tool', () => {
-        callTool(apiToken, TOOL.execute, {query: '{ currentUser { name } }'})
+        executeTool(apiToken, {query: '{ currentUser { name } }'})
             .its('body.result.isError').should('eq', false);
     });
 
+    // The tool community.graphql.execute is destructive: mcp-server asks the confirmation before the
+    // tool runs, so the administrator gate answers the confirmed call.
     [
-        {name: TOOL.execute, args: {query: '{ currentUser { name } }'}},
-        {name: TOOL.introspect, args: {}},
-        {name: TOOL.listSkills, args: {}},
-        {name: TOOL.getSkill, args: {name: 'default/hello-jahia'}}
-    ].forEach(({name, args}) => {
+        {name: TOOL.execute, args: {query: '{ currentUser { name } }'}, destructive: true},
+        {name: TOOL.introspect, args: {}, destructive: false},
+        {name: TOOL.listSkills, args: {}, destructive: false},
+        {name: TOOL.getSkill, args: {name: 'default/hello-jahia'}, destructive: false}
+    ].forEach(({name, args, destructive}) => {
         it(`refuses ${name} to a non-administrator with a forbidden error`, () => {
-            callToolAs(EDITOR, EDITOR_PASSWORD, name, args).then(response => {
+            const send: ToolCall = a => callToolAs(EDITOR, EDITOR_PASSWORD, name, a);
+            (destructive ? confirmed(send, args) : send(args)).then(response => {
                 expect(response.status).to.eq(200);
                 expect(response.body.result.isError).to.eq(true);
                 expect(toolPayload(response).error.code).to.eq('forbidden');
             });
+        });
+    });
+
+    // Control of the tests above: without a role that grants mcp, mcp-server refuses the user itself.
+    it('lets mcp-server refuse with 403 a user who holds the mcp permission nowhere', () => {
+        callToolAs(NO_ROLE, EDITOR_PASSWORD, TOOL.listSkills, {}).then(response => {
+            expect(response.status).to.eq(403);
+            expect(response.body.error.code).to.eq(-32003);
+            expect(response.body.error.message).to.contain('permission mcp');
+            expect(response.body).not.to.have.property('result');
         });
     });
 

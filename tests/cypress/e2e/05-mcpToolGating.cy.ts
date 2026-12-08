@@ -1,4 +1,4 @@
-import {createApiToken, deleteApiToken, callTool as callToolRaw, removeSkill, saveSkill, setWhitelist} from '../support/mcp';
+import {createApiToken, deleteApiToken, callTool as callToolRaw, executeTool, removeSkill, saveSkill, setWhitelist} from '../support/mcp';
 
 describe('MCP Server — Tool gating (whitelist scope per tool)', () => {
     const TOKEN_NAME = 'mcp-cypress-gating-token';
@@ -31,7 +31,7 @@ describe('MCP Server — Tool gating (whitelist scope per tool)', () => {
     // U3 — only community.graphql.execute is whitelist-gated. The introspect and skill tools rely
     // solely on the administrator gate (see 04-mcpToolCatalogAndGate) and ignore the whitelist.
     it('community.graphql.execute IS whitelist-gated (non-whitelisted op blocked)', () => {
-        callTool('community.graphql.execute', {query: '{ admin { jahia { isAlive } } }'}).then(response => {
+        executeTool(apiToken, {query: '{ admin { jahia { isAlive } } }'}).then(response => {
             expect(response.body.result.isError).to.eq(true);
             expect(response.body.result.content[0].text).to.include('not in the whitelist');
         });

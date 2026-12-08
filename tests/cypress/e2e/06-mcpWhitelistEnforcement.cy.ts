@@ -1,5 +1,5 @@
 import {DocumentNode} from 'graphql';
-import {TOOL, callTool, createApiToken, deleteApiToken, expectWhitelistUnchanged, setWhitelist, toolPayload} from '../support/mcp';
+import {createApiToken, deleteApiToken, executeTool, expectWhitelistUnchanged, setWhitelist, toolPayload} from '../support/mcp';
 
 describe('MCP Server — Whitelist enforcement guards (fail-closed)', () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -41,7 +41,7 @@ describe('MCP Server — Whitelist enforcement guards (fail-closed)', () => {
         setWhitelist([]);
     });
 
-    const executeGraphQL = (query: string) => callTool(apiToken, TOOL.execute, {query});
+    const executeGraphQL = (query: string) => executeTool(apiToken, {query});
 
     // Named fragment spreads fail closed when a whitelist is active: the refusal is wired into the
     // live gate, not only into the unit-tested detector. Inline fragments remain allowed.

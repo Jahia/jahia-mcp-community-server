@@ -1,4 +1,4 @@
-import {MCP_URL, McpResponse, TOOL, callTool, createApiToken, deleteApiToken, expectWhitelistUnchanged, setWhitelist, toolPayload, toolText} from '../support/mcp';
+import {MCP_URL, McpResponse, createApiToken, deleteApiToken, executeTool, expectWhitelistUnchanged, setWhitelist, toolPayload, toolText} from '../support/mcp';
 
 describe('MCP Server — Endpoint Access Control', () => {
     const TOKEN_NAME = 'mcp-cypress-test-token';
@@ -21,7 +21,7 @@ describe('MCP Server — Endpoint Access Control', () => {
         setWhitelist([]);
     });
 
-    const executeGraphQL = (query: string) => callTool(apiToken, TOOL.execute, {query});
+    const executeGraphQL = (query: string) => executeTool(apiToken, {query});
 
     // A harmless mutation to probe the gate with: jcr.mutateNode on the root with no sub-mutation
     // selected changes nothing.

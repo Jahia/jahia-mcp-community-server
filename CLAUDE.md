@@ -2,7 +2,7 @@
 
 ## What this module does
 
-An extension of Jahia's `mcp-server` module (0.5.x). This module is version 2.x. It contributes four MCP tools to the `mcp-server`
+An extension of Jahia's `mcp-server` module (1.x). This module is version 3.x (2.x runs on `mcp-server` 0.5). It contributes four MCP tools to the `mcp-server`
 endpoint (`/modules/mcp`) through its public tool SPI: `community.graphql.execute`,
 `community.graphql.introspect`, `community.skill.list` and `community.skill.get`. The module owns no
 endpoint and no MCP SDK: `mcp-server` handles transport, authentication, JSON-RPC and the tool catalog.
@@ -262,8 +262,14 @@ generic whitelist hint. A new `Kind` needs its own case there.
 
 ## Key implementation constraints
 
-- mcp-server SPI is pre-1.0: `Import-Package: org.jahia.modules.mcp.spi.tool;version="[0.5,0.6)"`. Bump the
-  range deliberately, with a new mcp-server minor. Jackson types come from the platform.
+- `Import-Package: org.jahia.modules.mcp.spi.tool;version="[1.0,2)"`. mcp-server exports the SPI at its bundle
+  version, so a new mcp-server major needs a new range. Jackson types come from the platform.
+- mcp-server 1.x asks a confirmation of each call of a DESTRUCTIVE tool (`destructiveTools=confirm`, the
+  default), before the tool runs: the community gate answers only the confirmed call. Cypress specs send
+  `community.graphql.execute` through `confirmed`/`executeTool` (`tests/cypress/support/mcp.ts`).
+- mcp-server 1.x refuses (403) a user who holds its `mcp` permission neither on the root node nor on a site.
+  A Cypress non-administrator needs a role that grants `mcp` (for example `editor` on `systemsite`) to reach
+  the community gate.
 - `org.slf4j` is imported as `[1.7,3)` to resolve against Pax Logging on Jahia 8.2.
 - Skill display name is `jcr:title` (`mix:title`), exposed as `mcpName`.
 - Default `.cfg` files must start with `# default configuration - won't be overridden`. The whitelist
@@ -290,7 +296,7 @@ generic whitelist hint. A new `Kind` needs its own case there.
 | Response cost | The 5 MB response cap applies after the query ran and was serialized; no timeout or complexity limit | Accepted (admin-only) and documented |
 | Read-only exposure | The read-only default lets every query outside `admin` run, JCR-stored settings and user data included, and sends the result to the AI client | Kept as the default; README, `.cfg` and CHANGELOG recommend an explicit allow list in production |
 | Caller binding (upstream) | The admin gate and the GraphQL call rely on mcp-server binding the caller on the worker thread, which the SPI does not guarantee | Documented upstream dependency; fails closed if it changes |
-| SPI versioning (upstream) | mcp-server exports the SPI package at its bundle version, so `[0.5,0.6)` leaves the whole bundle unresolved on mcp-server 0.6 even with an unchanged SPI | Documented upstream dependency; release a new version per mcp-server minor |
+| SPI versioning (upstream) | mcp-server exports the SPI package at its bundle version, so `[1.0,2)` leaves the whole bundle unresolved on mcp-server 2.0 even with an unchanged SPI | Documented upstream dependency; release a new version per mcp-server major |
 | Upstream cross-site requests | mcp-server's own tools may accept cookie-authenticated calls | Outside this module; the community tools require an `Authorization` header |
 | `mcp:` CND prefix | Generic prefix | Kept; renaming it is a breaking JCR change |
 
@@ -305,8 +311,9 @@ Coverage gates: JaCoCo `check` is bound to `verify` and fails below 90% line cov
 Jest fails below the `coverageThreshold` of `jest.config.js` (95% statements, lines, functions; 90% branches).
 Add tests with the code, never lower a threshold to pass.
 
-Requires the released `org.jahia.modules:mcp-server:0.5.0`, served by the Jahia public Nexus. The `jahia-depends` value is
-`default,graphql-dxm-provider=[3.9,4),mcp-server=[0.5,0.6)`. graphql-dxm-provider is compiled against 3.9.1 and
+Requires `org.jahia.modules:mcp-server:1.0.0-SNAPSHOT`, served by the Jahia public Nexus; no release of this
+module before mcp-server 1.0.0 is released. The `jahia-depends` value is
+`default,graphql-dxm-provider=[3.9,4),mcp-server=[1.0,2)`. graphql-dxm-provider is compiled against 3.9.1 and
 imported as `[3.9,4)`: the version built against sets the import range, so bump it together with the
 minimum supported provider version.
 

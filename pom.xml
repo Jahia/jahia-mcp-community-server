@@ -9,7 +9,7 @@
     <groupId>org.jahia.community</groupId>
     <artifactId>jahia-mcp-community-server</artifactId>
     <name>Jahia MCP Community Server</name>
-    <version>2.0.1-SNAPSHOT</version>
+    <version>3.0.0-SNAPSHOT</version>
     <packaging>bundle</packaging>
     <description>An extension of the Jahia mcp-server module that contributes administrator-only GraphQL tools and JCR-stored skills to its MCP endpoint. The GraphQL tool is read-only by default: queries run, except the privileged admin namespace; mutations and admin queries run only when an administrator whitelists them.</description>
 
@@ -24,8 +24,8 @@
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <yarn.arguments>build:production</yarn.arguments>
-        <jahia-depends>default,graphql-dxm-provider=[3.9,4),mcp-server=[0.5,0.6)</jahia-depends>
-        <mcp-server.version>0.5.0</mcp-server.version>
+        <jahia-depends>default,graphql-dxm-provider=[3.9,4),mcp-server=[1.0,2)</jahia-depends>
+        <mcp-server.version>1.0.0-SNAPSHOT</mcp-server.version>
         <require-capability>
             osgi.ee;filter:="(&amp;(osgi.ee=JavaSE)(version&gt;=17))"
         </require-capability>
@@ -157,9 +157,10 @@
                              graphql-dxm-provider reflects over the annotated extension classes and their
                              return types, and the bundle scan has not been verified to work without it. -->
                         <Export-Package>org.jahia.community.mcp.graphql</Export-Package>
-                        <!-- Tight range: the mcp-server SPI is pre-1.0 and may change between minor versions. -->
+                        <!-- The mcp-server 1.x line. mcp-server exports the SPI at its bundle version, and
+                             1.0.0-SNAPSHOT is 1.0.0.SNAPSHOT for OSGi, which this range accepts. -->
                         <Import-Package>
-                            org.jahia.modules.mcp.spi.tool;version="[0.5,0.6)",
+                            org.jahia.modules.mcp.spi.tool;version="[1.0,2)",
                             org.slf4j;version="[1.7,3)",
                             *
                         </Import-Package>

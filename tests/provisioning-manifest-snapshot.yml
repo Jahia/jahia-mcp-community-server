@@ -3,10 +3,11 @@
 - karafCommand: "log:log 'START - provisioning'"
 
 - karafCommand: "log:log 'START - Install jahia-mcp-community-server dependencies'"
-- addMavenRepository: 'https://devtools.jahia.com/nexus/content/groups/public/@id=JahiaPublic'
+# @snapshots: pax-url resolves no SNAPSHOT from a repository without it.
+- addMavenRepository: 'https://devtools.jahia.com/nexus/content/groups/public/@snapshots@id=JahiaPublic'
 - installBundle:
       # The community module is an extension of mcp-server: it contributes tools to /modules/mcp.
-      - 'mvn:org.jahia.modules/mcp-server/0.5.0'
+      - 'mvn:org.jahia.modules/mcp-server/1.0.0-SNAPSHOT'
   autoStart: true
   uninstallPreviousVersion: false
 - karafCommand: "log:log 'END - Install jahia-mcp-community-server dependencies'"
