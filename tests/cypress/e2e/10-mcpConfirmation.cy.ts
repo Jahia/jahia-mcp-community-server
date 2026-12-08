@@ -6,10 +6,10 @@ import {CONFIRMATION_TOKEN, McpResponse, TOOL, callTool, createApiToken, deleteA
 // returns runs once, and only the document it was issued for. Each claim is checked against the
 // repository, not only against the answer.
 describe('MCP Community tools — confirmation of community.graphql.execute', () => {
-    /* eslint-disable @typescript-eslint/no-var-requires */
+    /* eslint-disable @typescript-eslint/no-require-imports */
     const getContentsChildren: DocumentNode = require('graphql-tag/loader!../fixtures/graphql/query/getContentsChildren.graphql');
     const deleteNodeByPath: DocumentNode = require('graphql-tag/loader!../fixtures/graphql/mutation/deleteNodeByPath.graphql');
-    /* eslint-enable @typescript-eslint/no-var-requires */
+    /* eslint-enable @typescript-eslint/no-require-imports */
 
     const TOKEN_NAME = 'mcp-cypress-confirmation-token';
     const PROBE = 'mcp-cypress-confirmation-probe';
