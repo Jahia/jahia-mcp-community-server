@@ -52,7 +52,7 @@ administrator who called the tool, so JCR ACLs apply normally.
 
 | Component | Version | Notes |
 |---|---|---|
-| Jahia | 8.2+ | Built against the Jahia 8.2.2.1 parent POM |
+| Jahia | 8.2.3.11+ | Built against the Jahia 8.2.3.11 parent POM |
 | `app-shell` | **4.1 or later** | Loads the administration UI, a Vite remote built with `@jahia/vite-federation-plugin` |
 | `graphql-dxm-provider` | **3.9.0 or later**, below 4.0 (`[3.9,4)`) | Built against 3.9.1; the build version sets the bundle's `Import-Package` range, and `jahia-depends` declares the same range. The tools bind its servlet component by name (`graphql.kickstart.servlet.OsgiGraphQLHttpServlet`). If it is missing (the provider is stopped, or a later version renames it), `community.graphql.execute` and `community.graphql.introspect` stay listed but refuse every call with an `unavailable` error, and the module logs a WARN naming the component |
 | `mcp-server` | **1.x** (`[1.0,2)`) | Provides the tool SPI, the `mcp` permission and the confirmation of destructive calls. Built against `1.0.0-SNAPSHOT` |
