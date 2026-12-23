@@ -1,6 +1,6 @@
 import React, {useEffect, useRef} from 'react';
 import PropTypes from 'prop-types';
-import styles from './CommunityMcpConfig.scss';
+import styles from './CommunityMcpConfig.module.scss';
 
 // Modal confirmation (role=alertdialog). Focus starts on Cancel (the safe choice), Tab stays
 // inside the dialog (also against mouse clicks outside it), Escape cancels, and focus returns

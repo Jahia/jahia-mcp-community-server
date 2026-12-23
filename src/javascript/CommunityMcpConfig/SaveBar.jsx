@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import styles from './CommunityMcpConfig.scss';
+import styles from './CommunityMcpConfig.module.scss';
 
 // Action bar at the end of the panel: unsaved-changes indicator, Discard, Save and the save
 // outcome. It is not sticky: a sticky bar would hide the focused control near the bottom of the

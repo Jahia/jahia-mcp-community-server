@@ -1,4 +1,5 @@
 import React from 'react';
+import {vi} from 'vitest';
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {CommunityMcpConfigAdmin} from '../CommunityMcpConfig';
 import {SaveBar} from '../SaveBar';
@@ -11,7 +12,7 @@ const authError = statusCode => Object.assign(new Error('Response not successful
 afterEach(() => {
     delete window.__apolloMock;
     window.sessionStorage.clear();
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
 });
 
 describe('language of the panel (A11Y-1)', () => {
@@ -37,7 +38,7 @@ describe('language of the panel (A11Y-1)', () => {
 describe('saving is visible (A11Y-6)', () => {
     test('a second click on Save while saving sends nothing more', async () => {
         let resolveSave;
-        const saveSpy = jest.fn(() => new Promise(resolve => {
+        const saveSpy = vi.fn(() => new Promise(resolve => {
             resolveSave = resolve;
         }));
         installApolloMock({saveSpy});
@@ -74,8 +75,8 @@ describe('saving is visible (A11Y-6)', () => {
 
 describe('session expiry (A11Y-5)', () => {
     test.each([401, 403])('a save refused with HTTP %i says the session expired and keeps the edits', async status => {
-        installApolloMock({saveSpy: jest.fn().mockRejectedValue(authError(status))});
-        jest.spyOn(console, 'error').mockImplementation(() => {});
+        installApolloMock({saveSpy: vi.fn().mockRejectedValue(authError(status))});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
         render(<CommunityMcpConfigAdmin/>);
 
         fireEvent.keyDown(item(queriesTree(), 'currentUser'), {key: ' '});
@@ -127,7 +128,7 @@ describe('session expiry (A11Y-5)', () => {
 
     test('a corrupt draft is dropped', () => {
         window.sessionStorage.setItem(DRAFT_KEY, '{not json');
-        jest.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
         installApolloMock();
         render(<CommunityMcpConfigAdmin/>);
 
@@ -137,10 +138,10 @@ describe('session expiry (A11Y-5)', () => {
 
     test('a draft that cannot be removed is still never applied', () => {
         window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({base: ['query:gone'], draft: ['query:currentUser']}));
-        jest.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+        vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
             throw new Error('denied');
         });
-        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         installApolloMock();
         render(<CommunityMcpConfigAdmin/>);
 
@@ -149,13 +150,13 @@ describe('session expiry (A11Y-5)', () => {
     });
 
     test('unavailable storage only disables draft recovery', () => {
-        jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
             throw new Error('denied');
         });
-        jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
             throw new Error('denied');
         });
-        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         installApolloMock();
         render(<CommunityMcpConfigAdmin/>);
 

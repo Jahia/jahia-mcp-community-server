@@ -1,3 +1,4 @@
+import {vi} from 'vitest';
 import {fireEvent, screen, within} from '@testing-library/react';
 
 // Shared fixture: drives the __mocks__ Apollo layer and finds the admin editor's parts.
@@ -21,7 +22,7 @@ const ok = {data: {communityMcp: {saveSettings: true}}};
 export function installApolloMock({whitelist = [], clustered = false, saveSpy, querySpy, errors = {}, loading = false, refetch} = {}) {
     // Stable result objects: the real @apollo/client returns referentially-stable results,
     // and the component's useEffect([settingsData]) would loop forever on fresh objects.
-    const refetchSpy = refetch || jest.fn();
+    const refetchSpy = refetch || vi.fn();
     const make = (data, error) => ({
         loading,
         error,
@@ -47,10 +48,10 @@ export function installApolloMock({whitelist = [], clustered = false, saveSpy, q
         return results.settings;
     };
 
-    const save = saveSpy || jest.fn().mockResolvedValue(ok);
+    const save = saveSpy || vi.fn().mockResolvedValue(ok);
     const useMutation = () => [save, {loading: false}];
     const apolloClient = {
-        query: querySpy || jest.fn().mockResolvedValue({data: {typeFields: {fields: ADMIN_TYPE_FIELDS}}})
+        query: querySpy || vi.fn().mockResolvedValue({data: {typeFields: {fields: ADMIN_TYPE_FIELDS}}})
     };
 
     window.__apolloMock = {useQuery, useMutation, apolloClient};

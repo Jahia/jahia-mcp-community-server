@@ -59,6 +59,8 @@
     "loadingFields": "Chargement des champs…",
     "fieldsLoaded": "{{name}} : {{count}} champ chargé.",
     "fieldsLoaded_plural": "{{name}} : {{count}} champs chargés.",
+    "fieldsLoaded_one": "{{name}} : {{count}} champ chargé.",
+    "fieldsLoaded_other": "{{name}} : {{count}} champs chargés.",
     "loadFieldsError": "Impossible de charger les champs de {{name}}. Développez-le de nouveau pour réessayer.",
     "allEntriesSummary": "Afficher toutes les entrées de la liste d'autorisation ({{count}})",
     "noEntries": "La liste d'autorisation est vide.",

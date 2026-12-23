@@ -1,7 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {useApolloClient, useMutation, useQuery} from '@apollo/client';
 import {Loader} from '@jahia/moonstone';
-import styles from './CommunityMcpConfig.scss';
+import styles from './CommunityMcpConfig.module.scss';
 import {GET_MUTATION_FIELDS, GET_QUERY_FIELDS, GET_SETTINGS, GET_TYPE_FIELDS, SAVE_SETTINGS} from './CommunityMcpConfig.gql';
 import {
     allowAllOfType,

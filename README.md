@@ -53,6 +53,7 @@ administrator who called the tool, so JCR ACLs apply normally.
 | Component | Version | Notes |
 |---|---|---|
 | Jahia | 8.2+ | Built against the Jahia 8.2.2.1 parent POM |
+| `app-shell` | **4.1 or later** | Loads the administration UI, a Vite remote built with `@jahia/vite-federation-plugin` |
 | `graphql-dxm-provider` | **3.9.0 or later**, below 4.0 (`[3.9,4)`) | Built against 3.9.1; the build version sets the bundle's `Import-Package` range, and `jahia-depends` declares the same range. The tools bind its servlet component by name (`graphql.kickstart.servlet.OsgiGraphQLHttpServlet`). If it is missing (the provider is stopped, or a later version renames it), `community.graphql.execute` and `community.graphql.introspect` stay listed but refuse every call with an `unavailable` error, and the module logs a WARN naming the component |
 | `mcp-server` | **1.x** (`[1.0,2)`) | Provides the tool SPI, the `mcp` permission and the confirmation of destructive calls. Built against `1.0.0-SNAPSHOT` |
 | Declarative Services | 1.4 (Felix SCR 2.1 or later) | Required for the configuration-driven components |
@@ -644,12 +645,12 @@ written only through the administrator-gated `saveSkill` and `deleteSkill` opera
 ## Testing
 
 ```bash
-mvn clean install              # Java unit tests + JaCoCo check + React (webpack) build + bundle
-yarn test                      # Jest tests of the administration UI: not run by Maven
+mvn clean install              # Java unit tests + JaCoCo check + React (Vite) build + bundle
+yarn test                      # Vitest tests of the administration UI: not run by Maven
 ```
 
 Coverage is enforced. `mvn verify` (and so `install`) fails when JaCoCo line coverage of the bundle is
-below 90%. `yarn test` fails below the Jest thresholds set in `jest.config.js` (95% of statements, lines
+below 90%. `yarn test` fails below the Vitest thresholds set in `vite.config.ts` (95% of statements, lines
 and functions, 90% of branches).
 
 Docker-based Cypress integration tests live in `tests/`. They provision `mcp-server` `1.0.0-SNAPSHOT`. The
@@ -674,6 +675,6 @@ yarn install
 | `05-mcpToolGating.cy.ts` | Gating per tool: a narrow whitelist does not affect introspection or skills; bounded introspection (default, `typeNames`, cap) |
 | `06-mcpWhitelistEnforcement.cy.ts` | Fail-closed guards: named fragment spreads (refused under the read-only default too, and the hidden mutation does not run), `mutation:admin.jahia.configuration` refused even with `mutation:admin` whitelisted, multi-operation documents, unparseable documents (with the line and column) |
 | `07-mcpCallerIdentity.cy.ts` | GraphQL runs as the calling user (`currentUser` returns the caller) |
-| `08-mcpAdminUi.cy.ts` | Administration UI smoke test only: loads at the admin route, shows the Queries and Mutations groups, persists a checked entry when saved, Allow all queries leaves `admin` unchecked, shows `mutation:admin.jahia.configuration` locked and saves nothing when it is clicked. Keyboard, confirmations, problem entries and error display are covered by Jest only |
+| `08-mcpAdminUi.cy.ts` | Administration UI smoke test only: loads at the admin route, shows the Queries and Mutations groups, persists a checked entry when saved, Allow all queries leaves `admin` unchecked, shows `mutation:admin.jahia.configuration` locked and saves nothing when it is clicked. Keyboard, confirmations, problem entries and error display are covered by Vitest only |
 | `09-mcpHardening.cy.ts` | A cookie-only call is refused and its mutation does not run, while the same call with a token works; role grants, revocations and API token creation can never be run (nothing is granted, no token is created); a response over 5 MB is a `validation` error |
 | `10-mcpConfirmation.cy.ts` | `community.graphql.execute` runs nothing before its confirmation; the token runs the document once, and the token of another document is refused (nothing is created) |
