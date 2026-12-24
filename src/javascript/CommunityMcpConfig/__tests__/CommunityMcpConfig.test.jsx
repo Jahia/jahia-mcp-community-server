@@ -1,4 +1,5 @@
 import React from 'react';
+import {vi} from 'vitest';
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {CommunityMcpConfigAdmin} from '../CommunityMcpConfig';
 
@@ -23,9 +24,9 @@ afterEach(() => {
     delete window.__apolloMock;
     // Unsaved edits are kept in sessionStorage (draft recovery): never carry them to the next test.
     window.sessionStorage.clear();
-    jest.useRealTimers();
+    vi.useRealTimers();
     // Spies such as console.error silencing must not leak into later tests.
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
 });
 
 describe('tree rendering and selection', () => {
@@ -136,7 +137,7 @@ describe('tree rendering and selection', () => {
             AdminMutation: [{name: 'jahia', description: '', type: {name: 'JahiaMutation', kind: 'OBJECT'}}],
             JahiaMutation: [{name: 'configuration', description: '', type: {name: 'ConfigMutation', kind: 'OBJECT'}}]
         };
-        const querySpy = jest.fn(({variables}) => Promise.resolve({data: {typeFields: {fields: typeFields[variables.typeName] || []}}}));
+        const querySpy = vi.fn(({variables}) => Promise.resolve({data: {typeFields: {fields: typeFields[variables.typeName] || []}}}));
         installApolloMock({whitelist: ['mutation:admin'], querySpy});
         render(<CommunityMcpConfigAdmin/>);
 
@@ -173,7 +174,7 @@ describe('loading and load errors', () => {
     });
 
     test('a successful retry moves focus to the panel heading, never to the page body', async () => {
-        const refetch = jest.fn().mockResolvedValue({});
+        const refetch = vi.fn().mockResolvedValue({});
         installApolloMock({errors: {settings: new Error('denied')}, refetch});
         const {rerender} = render(<CommunityMcpConfigAdmin/>);
 
@@ -192,7 +193,7 @@ describe('loading and load errors', () => {
     });
 
     test('a retry that fails again after a loading state puts focus back on Try again', async () => {
-        installApolloMock({errors: {settings: new Error('denied')}, refetch: jest.fn().mockResolvedValue({})});
+        installApolloMock({errors: {settings: new Error('denied')}, refetch: vi.fn().mockResolvedValue({})});
         const {rerender} = render(<CommunityMcpConfigAdmin/>);
 
         fireEvent.click(screen.getByRole('button', {name: 'label.retry'}));
@@ -205,8 +206,8 @@ describe('loading and load errors', () => {
     });
 
     test('a retry that fails again keeps focus on Try again and raises no unhandled rejection', async () => {
-        const refetch = jest.fn().mockRejectedValue(new Error('still down'));
-        const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const refetch = vi.fn().mockRejectedValue(new Error('still down'));
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
         installApolloMock({errors: {settings: new Error('denied')}, refetch});
         render(<CommunityMcpConfigAdmin/>);
 
@@ -263,10 +264,10 @@ describe('loading and load errors', () => {
     });
 
     test('a failed expansion shows an error and expanding again retries', async () => {
-        const querySpy = jest.fn()
+        const querySpy = vi.fn()
             .mockRejectedValueOnce(new Error('network'))
             .mockResolvedValueOnce({data: {typeFields: {fields: ADMIN_TYPE_FIELDS}}});
-        jest.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
         installApolloMock({querySpy});
         render(<CommunityMcpConfigAdmin/>);
 
@@ -284,8 +285,8 @@ describe('loading and load errors', () => {
 
 describe('save feedback', () => {
     test('a save returning false shows a persistent, dismissible error', async () => {
-        jest.useFakeTimers();
-        installApolloMock({saveSpy: jest.fn().mockResolvedValue({data: {communityMcp: {saveSettings: false}}})});
+        vi.useFakeTimers();
+        installApolloMock({saveSpy: vi.fn().mockResolvedValue({data: {communityMcp: {saveSettings: false}}})});
         render(<CommunityMcpConfigAdmin/>);
 
         fireEvent.keyDown(item(queriesTree(), 'currentUser'), {key: ' '});
@@ -294,7 +295,7 @@ describe('save feedback', () => {
         });
         expect(screen.getByRole('alert')).toHaveTextContent('label.saveError');
         act(() => {
-            jest.advanceTimersByTime(60000);
+            vi.advanceTimersByTime(60000);
         });
         expect(screen.getByRole('alert')).toBeInTheDocument();
 
@@ -304,8 +305,8 @@ describe('save feedback', () => {
 
     test('a GraphQL error shows the server message in English', async () => {
         const err = Object.assign(new Error('GraphQL error'), {graphQLErrors: [{message: 'Invalid entry foo'}]});
-        installApolloMock({saveSpy: jest.fn().mockRejectedValue(err)});
-        jest.spyOn(console, 'error').mockImplementation(() => {});
+        installApolloMock({saveSpy: vi.fn().mockRejectedValue(err)});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
         render(<CommunityMcpConfigAdmin/>);
 
         fireEvent.keyDown(item(queriesTree(), 'currentUser'), {key: 'Enter'});
@@ -317,8 +318,8 @@ describe('save feedback', () => {
     });
 
     test('an error without GraphQL details falls back to its message', async () => {
-        installApolloMock({saveSpy: jest.fn().mockRejectedValue(new Error('Forbidden'))});
-        jest.spyOn(console, 'error').mockImplementation(() => {});
+        installApolloMock({saveSpy: vi.fn().mockRejectedValue(new Error('Forbidden'))});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
         render(<CommunityMcpConfigAdmin/>);
 
         fireEvent.keyDown(item(queriesTree(), 'currentUser'), {key: ' '});
@@ -329,8 +330,8 @@ describe('save feedback', () => {
 
     test('a network failure shows the network message', async () => {
         const err = Object.assign(new Error('Failed to fetch'), {networkError: new Error('offline')});
-        installApolloMock({saveSpy: jest.fn().mockRejectedValue(err)});
-        jest.spyOn(console, 'error').mockImplementation(() => {});
+        installApolloMock({saveSpy: vi.fn().mockRejectedValue(err)});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
         render(<CommunityMcpConfigAdmin/>);
 
         fireEvent.keyDown(item(queriesTree(), 'currentUser'), {key: ' '});
@@ -352,7 +353,7 @@ describe('save feedback', () => {
     });
 
     test('the success message stays until the next edit', async () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         installApolloMock();
         render(<CommunityMcpConfigAdmin/>);
 
@@ -361,7 +362,7 @@ describe('save feedback', () => {
             fireEvent.click(saveButton());
         });
         act(() => {
-            jest.advanceTimersByTime(60000);
+            vi.advanceTimersByTime(60000);
         });
         expect(screen.getByText('label.saveSuccess')).toBeInTheDocument();
 
@@ -607,7 +608,7 @@ describe('bulk actions and confirmation', () => {
     });
 
     test('a privilege-granting mutation field is locked in the tree (ARCH-5)', async () => {
-        const querySpy = jest.fn().mockResolvedValue({data: {typeFields: {fields: [
+        const querySpy = vi.fn().mockResolvedValue({data: {typeFields: {fields: [
             {name: 'personalApiTokens', description: '', type: {name: 'TokensMutation', kind: 'OBJECT'}}
         ]}}});
         installApolloMock({querySpy});

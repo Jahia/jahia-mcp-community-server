@@ -24,3 +24,6 @@ src/main/resources/javascript/apps
 .env
 **/install-state.gz
 .codegraph
+
+# Vite federation plugin temporary files
+.__*

@@ -4,7 +4,7 @@
     <parent>
         <artifactId>jahia-modules</artifactId>
         <groupId>org.jahia.modules</groupId>
-        <version>8.2.2.1</version>
+        <version>8.2.3.11</version>
     </parent>
     <groupId>org.jahia.community</groupId>
     <artifactId>jahia-mcp-community-server</artifactId>
@@ -23,8 +23,8 @@
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
-        <yarn.arguments>build:production</yarn.arguments>
-        <jahia-depends>default,graphql-dxm-provider=[3.9,4),mcp-server=[1.0,2)</jahia-depends>
+        <yarn.arguments>build</yarn.arguments>
+        <jahia-depends>default,app-shell=4.1,graphql-dxm-provider=[3.9,4),mcp-server=[1.0,2)</jahia-depends>
         <mcp-server.version>1.0.0-SNAPSHOT</mcp-server.version>
         <require-capability>
             osgi.ee;filter:="(&amp;(osgi.ee=JavaSE)(version&gt;=17))"
@@ -111,37 +111,48 @@
 
     <build>
         <plugins>
+            <!-- The jahia-modules 8.2.3.11 parent configures the compiler with <release>11</release>,
+                 which overrides maven.compiler.source/target. The code uses Java 17 (records). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <release>17</release>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>com.github.eirslett</groupId>
                 <artifactId>frontend-maven-plugin</artifactId>
                 <version>2.0.2</version>
                 <executions>
                     <execution>
-                        <id>npm install node and yarn</id>
+                        <id>npm install node and corepack</id>
                         <phase>generate-resources</phase>
                         <goals>
-                            <goal>install-node-and-yarn</goal>
+                            <goal>install-node-and-corepack</goal>
                         </goals>
                         <configuration>
                             <nodeVersion>v22.20.0</nodeVersion>
-                            <yarnVersion>v1.22.21</yarnVersion>
                         </configuration>
                     </execution>
                     <execution>
                         <id>yarn install</id>
                         <phase>generate-resources</phase>
                         <goals>
-                            <goal>yarn</goal>
+                            <goal>corepack</goal>
                         </goals>
+                        <configuration>
+                            <arguments>yarn install</arguments>
+                        </configuration>
                     </execution>
                     <execution>
                         <id>yarn post-install</id>
                         <phase>generate-resources</phase>
                         <goals>
-                            <goal>yarn</goal>
+                            <goal>corepack</goal>
                         </goals>
                         <configuration>
-                            <arguments>${yarn.arguments}</arguments>
+                            <arguments>yarn ${yarn.arguments}</arguments>
                         </configuration>
                     </execution>
                 </executions>

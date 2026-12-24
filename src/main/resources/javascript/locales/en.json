@@ -59,6 +59,8 @@
     "loadingFields": "Loading fields…",
     "fieldsLoaded": "{{name}}: {{count}} field loaded.",
     "fieldsLoaded_plural": "{{name}}: {{count}} fields loaded.",
+    "fieldsLoaded_one": "{{name}}: {{count}} field loaded.",
+    "fieldsLoaded_other": "{{name}}: {{count}} fields loaded.",
     "loadFieldsError": "Could not load the fields of {{name}}. Expand it again to retry.",
     "allEntriesSummary": "Show all entries in the allow list ({{count}})",
     "noEntries": "The allow list is empty.",

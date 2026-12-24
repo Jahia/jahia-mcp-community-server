@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import PropTypes from 'prop-types';
-import styles from './CommunityMcpConfig.scss';
+import styles from './CommunityMcpConfig.module.scss';
 import {
     buildChildNodes,
     displayPath,

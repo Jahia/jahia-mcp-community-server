@@ -303,17 +303,18 @@ generic whitelist hint. A new `Kind` needs its own case there.
 ## Build
 
 ```bash
-mvn clean install          # Java unit tests (JUnit 5) + JaCoCo check + React (webpack) build + bundle
-yarn test                  # Jest: NOT run by Maven (the frontend plugin only runs yarn build:production)
+mvn clean install          # Java unit tests (JUnit 5) + JaCoCo check + React (Vite) build + bundle
+yarn test                  # Vitest: NOT run by Maven (the frontend plugin only runs yarn build)
 ```
 
 Coverage gates: JaCoCo `check` is bound to `verify` and fails below 90% line coverage of the bundle (pom.xml).
-Jest fails below the `coverageThreshold` of `jest.config.js` (95% statements, lines, functions; 90% branches).
+Vitest fails below the `coverage.thresholds` of `vite.config.ts` (95% statements, lines, functions; 90% branches).
 Add tests with the code, never lower a threshold to pass.
 
 Requires `org.jahia.modules:mcp-server:1.0.0-SNAPSHOT`, served by the Jahia public Nexus; no release of this
 module before mcp-server 1.0.0 is released. The `jahia-depends` value is
-`default,graphql-dxm-provider=[3.9,4),mcp-server=[1.0,2)`. graphql-dxm-provider is compiled against 3.9.1 and
+`default,app-shell=4.1,graphql-dxm-provider=[3.9,4),mcp-server=[1.0,2)`. The administration UI is a Vite
+remote (`@jahia/vite-federation-plugin`), so it needs app-shell 4.1 or later. graphql-dxm-provider is compiled against 3.9.1 and
 imported as `[3.9,4)`: the version built against sets the import range, so bump it together with the
 minimum supported provider version.
 
@@ -324,7 +325,7 @@ minimum supported provider version.
   5 MB cap, caller restore), each tool with a mocked `ToolContext` (`tools/ToolContextFixture`), the
   template method (`AbstractCommunityToolTest`), the GraphQL settings and skill mutations, skill-name
   validation and skill service behaviour.
-- **Jest** (`src/javascript/CommunityMcpConfig/__tests__`): tree and allow-list helpers and the component.
+- **Vitest** (`src/javascript/CommunityMcpConfig/__tests__`): tree and allow-list helpers and the component.
 - **Cypress** (`tests/`): calls `/modules/mcp` through `tests/cypress/support/mcp.ts`. Provisioning installs
   `mcp-server`. Non-admin coverage uses HTTP Basic with a user created with `createUser`.
   The configuration is applied asynchronously (DS `@Modified`): write the whitelist with `setWhitelist`

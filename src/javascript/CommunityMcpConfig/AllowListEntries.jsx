@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import styles from './CommunityMcpConfig.scss';
+import styles from './CommunityMcpConfig.module.scss';
 
 // The entry focus should move to once `entry` is removed: the next one in the same list, or the
 // previous one at the end (WCAG 2.4.3). Read from the list as rendered.

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const scss = fs.readFileSync(path.join(__dirname, '../CommunityMcpConfig.scss'), 'utf8');
+const scss = fs.readFileSync(path.join(__dirname, '../CommunityMcpConfig.module.scss'), 'utf8');
 const block = selector => {
     const start = scss.indexOf(`${selector} {`);
     return scss.slice(start, scss.indexOf('}', start));
