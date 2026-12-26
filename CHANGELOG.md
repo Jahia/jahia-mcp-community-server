@@ -22,6 +22,10 @@ This version runs on `mcp-server` 1.x. For `mcp-server` 0.5, use 2.0.0.
   returns `confirmation_required` with a token, and the same call sent again with `confirmationToken` runs.
   `destructiveTools=enabled` runs it at once, and `disabled` refuses it.
 
+### Fixed
+
+- The menu entry of the module in the administration has an icon.
+
 ### Tests
 
 - The Cypress suite provisions `mcp-server` `1.0.0-SNAPSHOT` and confirms each call of
