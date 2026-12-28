@@ -22,6 +22,12 @@ This version runs on `mcp-server` 1.x. For `mcp-server` 0.5, use 2.0.0.
   returns `confirmation_required` with a token, and the same call sent again with `confirmationToken` runs.
   `destructiveTools=enabled` runs it at once, and `disabled` refuses it.
 
+### Changed
+
+- The administration page has the standard layout of Jahia administration pages: the title, Discard changes
+  and Save are in the page header, and the content is in a white card. The header and the outcome of the save
+  stay visible while the page scrolls.
+
 ### Fixed
 
 - The menu entry of the module in the administration has an icon.
