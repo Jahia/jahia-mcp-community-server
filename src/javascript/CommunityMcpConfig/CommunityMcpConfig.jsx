@@ -514,7 +514,7 @@ export const CommunityMcpConfigAdmin = () => {
     const isReady = !isLoading && !loadErrorKey;
     const header = (
         <>
-            <Header title={<span id="mcp-title">{t('label.title')}</span>}
+            <Header title={<span id="mcp-title" className={styles.mcp_title}>{t('label.title')}</span>}
                     mainActions={isReady && (
                         <SaveBar isDirty={isDirty}
                                  hasChangesToDiscard={hasPendingEdits}

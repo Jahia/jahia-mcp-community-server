@@ -46,6 +46,11 @@ $target: 44px;           // WCAG 2.5.5 Target Size (Enhanced)
     border: 0;
 }
 
+// The Moonstone header cuts a long title: this one wraps when the header actions need the width.
+.mcp_title {
+    white-space: normal;
+}
+
 .mcp_description {
     max-width: 80ch;            // WCAG 1.4.8: lines of at most 80 characters
     margin: 0 0 16px;
