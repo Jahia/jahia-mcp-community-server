@@ -452,8 +452,8 @@ through `communityMcp { saveSettings }`.
 - **Filter.** Matches the names and paths of all root operations and of fields already loaded.
 - **Unsaved changes.** The page shows an indicator and warns when you reload or close the page with
   unsaved changes. Moving to another administration page does not warn, so save first. **Discard changes**
-  restores the saved list. The save bar sits at the end of the panel and is not sticky, so it never
-  covers the focused control.
+  restores the saved list. Discard changes and Save are in the page header, above the scrolling
+  content: they stay visible, with the outcome of the save, and never cover the focused control.
 - **Focus.** Focus never gets lost. After a confirmed edit whose control disappears, it goes to the
   allow-list heading; after Discard changes or Dismiss, to Save; after Remove, to the next entry of the
   same list (the previous one at the end), else to the list summary or the allow-list heading.

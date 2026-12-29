@@ -1,8 +1,8 @@
 import React from 'react';
 import {vi} from 'vitest';
-import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {CommunityMcpConfigAdmin} from '../CommunityMcpConfig';
-import {SaveBar} from '../SaveBar';
+import {SaveBar, SaveStatus} from '../SaveBar';
 import {resolveLanguage} from '../i18n';
 import {installApolloMock, item, queriesTree, saveButton} from './fixture';
 
@@ -53,10 +53,15 @@ describe('saving is visible (A11Y-6)', () => {
         expect(screen.getByText('label.saveSuccess')).toBeInTheDocument();
     });
 
-    const props = {isDirty: true, hasChangesToDiscard: true, isSaving: false, status: null, onSave: () => {}, onDiscard: () => {}, onDismiss: () => {}, t: k => k};
+    const props = {isDirty: true, hasChangesToDiscard: true, onSave: () => {}, onDiscard: () => {}, t: k => k};
 
     test('"Saving…" is shown, not only announced, and Save carries no aria-busy', () => {
-        render(<SaveBar {...props} isSaving/>);
+        render(
+            <>
+                <SaveBar {...props}/>
+                <SaveStatus isSaving status={null} t={props.t} onDismiss={() => {}}/>
+            </>
+        );
 
         const output = screen.getByText('label.saving').closest('output');
         expect(output).toHaveClass('mcp_alert', 'mcp_alert--info');
@@ -70,6 +75,20 @@ describe('saving is visible (A11Y-6)', () => {
         expect(region).toHaveAttribute('role', 'status');
         rerender(<SaveBar {...props}/>);
         expect(region).toHaveTextContent('label.unsavedChanges');
+    });
+});
+
+describe('page header', () => {
+    test('holds the title (h1), the unsaved-changes indicator, Discard and Save', () => {
+        installApolloMock();
+        render(<CommunityMcpConfigAdmin/>);
+
+        fireEvent.keyDown(item(queriesTree(), 'currentUser'), {key: ' '});
+        const header = within(screen.getByRole('banner'));
+        expect(header.getByRole('heading', {level: 1, name: 'label.title'})).toBeInTheDocument();
+        expect(header.getByText('label.unsavedChanges')).toBeInTheDocument();
+        expect(header.getByRole('button', {name: 'label.discard'})).toBeInTheDocument();
+        expect(header.getByRole('button', {name: 'label.save'})).toBeEnabled();
     });
 });
 
@@ -182,13 +201,14 @@ describe('modal dialog (A11Y-12)', () => {
 
         const title = screen.getByRole('heading', {name: 'label.title'});
         fireEvent.click(screen.getByRole('button', {name: 'label.allowAllMutations'}));
-        expect(title).toHaveAttribute('inert');
+        expect(title.closest('[inert]')).not.toBeNull();
+        expect(saveButton().closest('[inert]')).not.toBeNull();
         expect(document.getElementById('mcp-live')).not.toHaveAttribute('inert');
         expect(screen.getByRole('alertdialog').closest('[inert]')).toBeNull();
 
         act(() => {
             fireEvent.keyDown(screen.getByRole('alertdialog'), {key: 'Escape'});
         });
-        await waitFor(() => expect(title).not.toHaveAttribute('inert'));
+        await waitFor(() => expect(title.closest('[inert]')).toBeNull());
     });
 });

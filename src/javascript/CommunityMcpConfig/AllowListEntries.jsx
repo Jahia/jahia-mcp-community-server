@@ -43,7 +43,7 @@ export const ProblemEntries = ({problems, onRemove, t}) => {
 
     return (
         <section className={`${styles.mcp_alert} ${styles['mcp_alert--warning']}`} aria-labelledby="mcp-problems-title">
-            <h4 id="mcp-problems-title" className={styles.mcp_alertTitle}>{t('label.problemEntriesTitle')}</h4>
+            <h3 id="mcp-problems-title" className={styles.mcp_alertTitle}>{t('label.problemEntriesTitle')}</h3>
             <p className={styles.mcp_alertText}>{t('label.problemEntriesHint')}</p>
             <ul className={styles.mcp_entryList} data-list="problems">
                 {problems.map(({entry, reason}) => (

@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {useApolloClient, useMutation, useQuery} from '@apollo/client';
-import {Loader} from '@jahia/moonstone';
+import {Header, LayoutContent, Loader, Paper} from '@jahia/moonstone';
 import styles from './CommunityMcpConfig.module.scss';
 import {GET_MUTATION_FIELDS, GET_QUERY_FIELDS, GET_SETTINGS, GET_TYPE_FIELDS, SAVE_SETTINGS} from './CommunityMcpConfig.gql';
 import {
@@ -23,7 +23,7 @@ import {isReadOnlyProtected} from './policyRules';
 import {OperationTree} from './OperationTree';
 import {ConfirmDialog} from './ConfirmDialog';
 import {AllEntries, ProblemEntries} from './AllowListEntries';
-import {SaveBar} from './SaveBar';
+import {SaveBar, SaveStatus} from './SaveBar';
 import {isFocusLost, LiveRegion, useAnnouncer, useFocusRecovery} from './a11y';
 import {useMcpLanguage, useMcpTranslation} from './i18n';
 import {takeDraft, useDraftPersistence} from './draft';
@@ -108,10 +108,10 @@ const PolicyBanner = ({policy, savedPolicy, t}) => {
 const OperationGroup = ({id, heading, count, note, roots, actions, treeProps}) => (
     <section className={styles.mcp_group} aria-labelledby={`mcp-group-${id}`}>
         <div className={styles.mcp_groupHeader}>
-            <h4 className={styles.mcp_groupHeading} id={`mcp-group-${id}`}>
+            <h3 className={styles.mcp_groupHeading} id={`mcp-group-${id}`}>
                 <span id={`mcp-group-${id}-label`}>{heading}</span>
                 {' '}<span className={styles.mcp_groupCount}>{count}</span>
-            </h4>
+            </h3>
             <div className={styles.mcp_groupActions}>
                 {actions.map(action => (
                     <button key={action.label} type="button" className={`${styles.mcp_btn} ${styles['mcp_btn--small']}`} onClick={action.onClick}>
@@ -415,6 +415,8 @@ export const CommunityMcpConfigAdmin = () => {
         });
     };
 
+    const hasPendingEdits = !setsEqual(whitelist, saved);
+
     const renderBody = () => {
         if (isLoading) {
             return (
@@ -441,7 +443,6 @@ export const CommunityMcpConfigAdmin = () => {
         }
 
         const policy = policyOf(whitelist);
-        const hasPendingEdits = !setsEqual(whitelist, saved);
         const treeProps = {
             selected: whitelist, typeFields, expanded, filter, t,
             onToggle: togglePath,
@@ -456,7 +457,7 @@ export const CommunityMcpConfigAdmin = () => {
                 <Help t={t}/>
                 <section className={styles.mcp_panel} aria-labelledby="mcp-panel-title">
                     <div className={styles.mcp_panelHeader}>
-                        <h3 className={styles.mcp_panelTitle} id="mcp-panel-title" tabIndex={-1}>{t('label.allowList')}</h3>
+                        <h2 className={styles.mcp_panelTitle} id="mcp-panel-title" tabIndex={-1}>{t('label.allowList')}</h2>
                         {whitelist.size > 0 && (
                             <button type="button" className={`${styles.mcp_btn} ${styles['mcp_btn--small']}`} onClick={clearAll}>
                                 {t('label.clearAll')}
@@ -506,24 +507,34 @@ export const CommunityMcpConfigAdmin = () => {
                     )}
                     <AllEntries entries={[...whitelist].sort()} t={t} onRemove={removeOne}/>
                 </section>
-                <SaveBar isDirty={isDirty}
-                         hasChangesToDiscard={hasPendingEdits}
-                         isSaving={isSaving}
-                         status={status}
-                         t={t}
-                         onSave={handleSave}
-                         onDiscard={discard}
-                         onDismiss={dismiss}/>
             </>
         );
     };
 
+    const isReady = !isLoading && !loadErrorKey;
+    const header = (
+        <>
+            <Header title={<span id="mcp-title" className={styles.mcp_title}>{t('label.title')}</span>}
+                    mainActions={isReady && (
+                        <SaveBar isDirty={isDirty}
+                                 hasChangesToDiscard={hasPendingEdits}
+                                 t={t}
+                                 onSave={handleSave}
+                                 onDiscard={discard}/>
+                    )}/>
+            {isReady && <SaveStatus isSaving={isSaving} status={status} t={t} onDismiss={dismiss}/>}
+        </>
+    );
+
     return (
-        <section ref={rootRef} lang={lang} className={styles.mcp_container} aria-labelledby="mcp-title">
+        <section ref={rootRef} lang={lang} className={styles.mcp_root} aria-labelledby="mcp-title">
             <LiveRegion message={announcement} className={styles.mcp_visuallyHidden}/>
-            <h2 id="mcp-title" className={styles.mcp_title}>{t('label.title')}</h2>
-            <p className={styles.mcp_description}>{t('label.description')}</p>
-            {renderBody()}
+            <LayoutContent hasPadding className={styles.mcp_layout} header={header}>
+                <Paper className={styles.mcp_card}>
+                    <p className={styles.mcp_description}>{t('label.description')}</p>
+                    {renderBody()}
+                </Paper>
+            </LayoutContent>
             {confirm && (
                 <ConfirmDialog title={confirm.title}
                                body={confirm.body}

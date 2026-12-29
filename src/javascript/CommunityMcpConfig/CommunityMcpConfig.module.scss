@@ -12,17 +12,25 @@ $surface: #f8f8f8;
 $readonly-bg: #f3f3f3;
 $target: 44px;           // WCAG 2.5.5 Target Size (Enhanced)
 
-.mcp_container {
-    padding: 24px 32px;
-    max-width: 960px;
+.mcp_root {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
     color: $text;
-    background-color: #fff;
     line-height: 1.5;
-    box-sizing: border-box;
+}
 
-    @media (max-width: 600px) {
-        padding: 16px;
-    }
+// The wrapper of LayoutContent wraps its flex column, so the content takes the width of the page.
+.mcp_layout {
+    flex-wrap: nowrap;
+    width: 100%;
+}
+
+// The white card that holds the content of the page, on the grey background of the administration.
+.mcp_card {
+    box-sizing: border-box;
+    width: 100%;
 }
 
 // Visually hidden but available to assistive technologies
@@ -38,11 +46,9 @@ $target: 44px;           // WCAG 2.5.5 Target Size (Enhanced)
     border: 0;
 }
 
+// The Moonstone header cuts a long title: this one wraps when the header actions need the width.
 .mcp_title {
-    font-size: 20px;
-    font-weight: 600;
-    margin: 0 0 8px;
-    color: $text;
+    white-space: normal;
 }
 
 .mcp_description {
@@ -499,30 +505,23 @@ $target: 44px;           // WCAG 2.5.5 Target Size (Enhanced)
     font-weight: 600;
 }
 
-// ---------- Action bar ----------
-// Deliberately NOT sticky: a sticky bar covers the focused control near the bottom of the
-// viewport, because browsers scroll focus into view without accounting for sticky boxes
-// (WCAG 2.4.12 Focus Not Obscured, Enhanced).
+// ---------- Header actions ----------
 
 .mcp_actions {
-    margin-top: 16px;
-    padding: 12px 0;
-    background-color: #fff;
-    border-top: 1px solid $border;
-}
-
-.mcp_actionsRow {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 12px;
+    gap: 8px;
 }
 
-.mcp_actionsButtons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+.mcp_headerBtn {
+    min-height: $target;
+
+    &:focus-visible {
+        outline: 3px solid $focus;
+        outline-offset: 2px;
+    }
 }
 
 .mcp_unsaved {
@@ -539,7 +538,7 @@ $target: 44px;           // WCAG 2.5.5 Target Size (Enhanced)
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 8px;
-    margin-top: 8px;
+    margin: var(--moon-spacing-medium, 16px) var(--moon-spacing-large, 24px) 0;
 
     .mcp_alert {
         margin: 0;
